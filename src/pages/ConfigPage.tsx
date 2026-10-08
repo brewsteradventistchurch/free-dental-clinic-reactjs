@@ -15,6 +15,15 @@ import {
   saveProviderAvailability,
   saveServiceAreaAssignment,
 } from "../api/scheduling";
+import {
+  approveAdminUser,
+  denyAdminUser,
+  getAdminUsers,
+  updateAdminUserActive,
+  updateAdminUserRole,
+  type AdminUser,
+  type AdminUserRole,
+} from "../api/adminUsersApi";
 import type {
   ClinicConfiguration,
   Provider,
@@ -122,7 +131,7 @@ export default function ConfigPage() {
   const [error, setError] = useState("");
 
   const [section, setSection] = useState<
-    "services" | "providers" | "serviceAreas"
+    "services" | "providers" | "serviceAreas" | "users"
   >("services");
 
   const [editingService, setEditingService] =
@@ -136,6 +145,12 @@ export default function ConfigPage() {
 
   const [expandedProviders, setExpandedProviders] =
     useState<Set<string>>(new Set());
+
+  const [adminUsers, setAdminUsers] =
+    useState<AdminUser[]>([]);
+
+  const [usersLoading, setUsersLoading] =
+    useState(false);
 
   const [editingServiceArea, setEditingServiceArea] =
     useState<ServiceArea | null>(null);
@@ -233,6 +248,45 @@ export default function ConfigPage() {
       cancelled = true;
     };
   }, [assignmentDate]);
+
+  useEffect(() => {
+    if (section !== "users") {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadUsers() {
+      setUsersLoading(true);
+      setError("");
+
+      try {
+        const users = await getAdminUsers();
+
+        if (!cancelled) {
+          setAdminUsers(users);
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load user accounts.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setUsersLoading(false);
+        }
+      }
+    }
+
+    void loadUsers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [section]);
 
   if (user?.role.toLowerCase() !== "admin") {
     return <Navigate to="/dashboard" replace />;
@@ -1364,6 +1418,194 @@ export default function ConfigPage() {
     }
   }
 
+  function userName(user: AdminUser): string {
+    const name = [
+      user.firstName,
+      user.lastName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    return name || user.email;
+  }
+
+  function formatUserDate(
+    value: string,
+  ): string {
+    return new Intl.DateTimeFormat(
+      "en-US",
+      {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      },
+    ).format(new Date(value));
+  }
+
+  function replaceAdminUser(
+    updated: AdminUser,
+  ) {
+    setAdminUsers((current) =>
+      current.map((user) =>
+        user.id === updated.id
+          ? updated
+          : user,
+      ),
+    );
+  }
+
+  function sortApprovedUsers(
+    users: AdminUser[],
+  ): AdminUser[] {
+    return [...users].sort(
+      (a, b) =>
+        Number(b.active) -
+          Number(a.active) ||
+        userName(a).localeCompare(
+          userName(b),
+        ),
+    );
+  }
+
+  async function approveUser(
+    id: string,
+  ) {
+    setSaving(true);
+    setError("");
+
+    try {
+      const updated =
+        await approveAdminUser(id);
+
+      replaceAdminUser(updated);
+
+      setMessage("User approved.");
+
+      window.setTimeout(
+        () => setMessage(""),
+        2200,
+      );
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to approve user.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function denyUser(
+    id: string,
+  ) {
+    setSaving(true);
+    setError("");
+
+    try {
+      const updated =
+        await denyAdminUser(id);
+
+      replaceAdminUser(updated);
+
+      setMessage("User denied.");
+
+      window.setTimeout(
+        () => setMessage(""),
+        2200,
+      );
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to deny user.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeUserRole(
+    id: string,
+    role: AdminUserRole,
+  ) {
+    setSaving(true);
+    setError("");
+
+    try {
+      const updated =
+        await updateAdminUserRole(
+          id,
+          role,
+        );
+
+      replaceAdminUser(updated);
+
+      setMessage("User role updated.");
+
+      window.setTimeout(
+        () => setMessage(""),
+        2200,
+      );
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to update user role.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeUserActive(
+    account: AdminUser,
+    active: boolean,
+  ) {
+    if (!active) {
+      const confirmed = window.confirm(
+        `Disable ${userName(account)}'s clinic access?\n\nThey will no longer be able to sign in until the account is re-enabled.`,
+      );
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const updated =
+        await updateAdminUserActive(
+          account.id,
+          active,
+        );
+
+      replaceAdminUser(updated);
+
+      setMessage(
+        active
+          ? "User account enabled."
+          : "User account disabled.",
+      );
+
+      window.setTimeout(
+        () => setMessage(""),
+        2200,
+      );
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to update user access.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="config-page">
       <div className="page-heading page-heading-row">
@@ -1447,6 +1689,26 @@ export default function ConfigPage() {
 
             <span>
               Scheduler columns
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={
+              section === "users"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              setSection("users")
+            }
+          >
+            <strong>
+              User Access
+            </strong>
+
+            <span>
+              Approvals and account access
             </span>
           </button>
         </aside>
@@ -2419,6 +2681,354 @@ export default function ConfigPage() {
                   </div>
                 )}
               </div>
+            </>
+          )}
+
+          {section === "users" && (
+            <>
+              <div className="admin-panel-header">
+                <div>
+                  <h2>User Access</h2>
+
+                  <p>
+                    Approve new clinic volunteers and
+                    manage access for existing users.
+                  </p>
+                </div>
+              </div>
+
+              {usersLoading ? (
+                <div className="availability-empty">
+                  Loading user accounts…
+                </div>
+              ) : (
+                <>
+                  <div className="user-access-group">
+                    <div className="user-access-group-header">
+                      <div>
+                        <h3>Pending approval</h3>
+
+                        <p>
+                          New Google accounts waiting
+                          for clinic approval.
+                        </p>
+                      </div>
+
+                      <span className="user-count">
+                        {
+                          adminUsers.filter(
+                            (account) =>
+                              account.status ===
+                              "PENDING",
+                          ).length
+                        }
+                      </span>
+                    </div>
+
+                    <div className="user-access-list">
+                      {adminUsers
+                        .filter(
+                          (account) =>
+                            account.status ===
+                            "PENDING",
+                        )
+                        .sort(
+                          (a, b) =>
+                            b.createdDate.localeCompare(
+                              a.createdDate,
+                            ),
+                        )
+                        .map((account) => (
+                          <div
+                            className="user-access-row"
+                            key={account.id}
+                          >
+                            <div className="user-access-identity">
+                              <strong>
+                                {userName(account)}
+                              </strong>
+
+                              <span>
+                                {account.email}
+                              </span>
+
+                              <small>
+                                Requested{" "}
+                                {formatUserDate(
+                                  account.createdDate,
+                                )}
+                              </small>
+                            </div>
+
+                            <div className="user-row-actions">
+                              <button
+                                type="button"
+                                className="primary-button"
+                                onClick={() =>
+                                  void approveUser(
+                                    account.id,
+                                  )
+                                }
+                                disabled={saving}
+                              >
+                                Approve
+                              </button>
+
+                              <button
+                                type="button"
+                                className="danger-button"
+                                onClick={() =>
+                                  void denyUser(
+                                    account.id,
+                                  )
+                                }
+                                disabled={saving}
+                              >
+                                Deny
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                      {!adminUsers.some(
+                        (account) =>
+                          account.status ===
+                          "PENDING",
+                      ) && (
+                        <div className="availability-empty">
+                          No users are waiting for
+                          approval.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="user-access-group">
+                    <div className="user-access-group-header">
+                      <div>
+                        <h3>Approved users</h3>
+
+                        <p>
+                          Active accounts appear first.
+                          Disabled accounts remain here
+                          for easy reactivation.
+                        </p>
+                      </div>
+
+                      <span className="user-count">
+                        {
+                          adminUsers.filter(
+                            (account) =>
+                              account.status ===
+                              "APPROVED",
+                          ).length
+                        }
+                      </span>
+                    </div>
+
+                    <div className="user-access-list">
+                      {sortApprovedUsers(
+                        adminUsers.filter(
+                          (account) =>
+                            account.status ===
+                            "APPROVED",
+                        ),
+                      ).map((account) => {
+                        const isCurrentAdmin =
+                          account.id ===
+                          user?.id;
+
+                        return (
+                          <div
+                            className={`user-access-row ${
+                              account.active
+                                ? ""
+                                : "disabled"
+                            }`}
+                            key={account.id}
+                          >
+                            <div className="user-access-identity">
+                              <strong>
+                                {userName(account)}
+                              </strong>
+
+                              <span>
+                                {account.email}
+                              </span>
+
+                              {!account.active && (
+                                <small className="user-disabled-note">
+                                  Disabled
+                                </small>
+                              )}
+                            </div>
+
+                            <div className="user-access-controls">
+                              <label className="user-role-field">
+                                <span>
+                                  Role
+                                </span>
+
+                                <select
+                                  value={
+                                    account.role
+                                  }
+                                  onChange={(
+                                    event,
+                                  ) =>
+                                    void changeUserRole(
+                                      account.id,
+                                      event.target
+                                        .value as AdminUserRole,
+                                    )
+                                  }
+                                  disabled={
+                                    saving ||
+                                    isCurrentAdmin
+                                  }
+                                >
+                                  <option value="VOLUNTEER">
+                                    Volunteer
+                                  </option>
+
+                                  <option value="ADMIN">
+                                    Administrator
+                                  </option>
+                                </select>
+                              </label>
+
+                              <label
+                                className="user-active-label"
+                                title={
+                                  isCurrentAdmin
+                                    ? "You cannot change your own account access."
+                                    : undefined
+                                }
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    account.active
+                                  }
+                                  onChange={(
+                                    event,
+                                  ) =>
+                                    void changeUserActive(
+                                      account,
+                                      event.target
+                                        .checked,
+                                    )
+                                  }
+                                  disabled={
+                                    saving ||
+                                    isCurrentAdmin
+                                  }
+                                />
+
+                                <span>
+                                  Active
+                                </span>
+                              </label>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {!adminUsers.some(
+                        (account) =>
+                          account.status ===
+                          "APPROVED",
+                      ) && (
+                        <div className="availability-empty">
+                          No approved users yet.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="user-access-group">
+                    <div className="user-access-group-header">
+                      <div>
+                        <h3>Denied users</h3>
+
+                        <p>
+                          Previously denied accounts can
+                          be approved later if appropriate.
+                        </p>
+                      </div>
+
+                      <span className="user-count">
+                        {
+                          adminUsers.filter(
+                            (account) =>
+                              account.status ===
+                              "DENIED",
+                          ).length
+                        }
+                      </span>
+                    </div>
+
+                    <div className="user-access-list">
+                      {adminUsers
+                        .filter(
+                          (account) =>
+                            account.status ===
+                            "DENIED",
+                        )
+                        .sort((a, b) =>
+                          userName(a).localeCompare(
+                            userName(b),
+                          ),
+                        )
+                        .map((account) => (
+                          <div
+                            className="user-access-row disabled"
+                            key={account.id}
+                          >
+                            <div className="user-access-identity">
+                              <strong>
+                                {userName(account)}
+                              </strong>
+
+                              <span>
+                                {account.email}
+                              </span>
+
+                              <small className="user-disabled-note">
+                                Denied
+                              </small>
+                            </div>
+
+                            <div className="user-row-actions">
+                              <button
+                                type="button"
+                                className="primary-button"
+                                onClick={() =>
+                                  void approveUser(
+                                    account.id,
+                                  )
+                                }
+                                disabled={saving}
+                              >
+                                Approve
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                      {!adminUsers.some(
+                        (account) =>
+                          account.status ===
+                          "DENIED",
+                      ) && (
+                        <div className="availability-empty">
+                          No denied users.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>
