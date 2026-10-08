@@ -1,4 +1,4 @@
-import type { Role } from "../types/auth";
+// import type { Role } from "../types/auth";
 
 const ADMIN_USERS_URL = "/api/v1/admin/users";
 
