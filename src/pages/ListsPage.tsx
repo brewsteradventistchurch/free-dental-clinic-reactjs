@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { searchPatients } from "../api/patients";
 import type { Patient } from "../schedule/types";
+import { useStatusNotification } from "../components/StatusNotification";
 
 type ListPatient = Patient & {
   name: string;
@@ -12,7 +13,7 @@ export default function ListsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [patients, setPatients] = useState<ListPatient[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const notification = useStatusNotification();
 
   const navigate = useNavigate();
 
@@ -21,7 +22,7 @@ export default function ListsPage() {
 
     async function loadPatients() {
       setLoading(true);
-      setError("");
+      notification.clear();
 
       try {
         const loadedPatients = await searchPatients("", controller.signal);
@@ -38,7 +39,7 @@ export default function ListsPage() {
         if (controller.signal.aborted) return;
 
         console.error("Failed to load patients:", loadError);
-        setError("Patients could not be loaded. Please refresh and try again.");
+        notification.error("Patients could not be loaded. Please refresh and try again.");
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -51,7 +52,7 @@ export default function ListsPage() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [notification]);
 
   const filteredPatients = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -119,12 +120,6 @@ export default function ListsPage() {
           ))}
         </select>
       </div>
-
-      {error && (
-        <div className="error-message" role="alert">
-          {error}
-        </div>
-      )}
 
       <div className="table-card">
         <table>

@@ -33,6 +33,7 @@ import type {
   ServiceAreaAssignment,
 } from "../schedule/types";
 import "./ConfigPage.css";
+import { useStatusNotification } from "../components/StatusNotification";
 
 function formatDate(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -108,6 +109,7 @@ type AvailabilityRow = {
 
 export default function ConfigPage() {
   const { user } = useAuth();
+  const notification = useStatusNotification();
 
   const [configuration, setConfiguration] =
     useState<ClinicConfiguration | null>(null);
@@ -127,8 +129,8 @@ export default function ConfigPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const setMessage = (message: string) => message ? notification.success(message) : notification.clear();
+  const setError = (message: string) => message ? notification.error(message) : notification.clear();
 
   const [section, setSection] = useState<
     "services" | "providers" | "serviceAreas" | "users"
@@ -320,7 +322,7 @@ export default function ConfigPage() {
             className="admin-message error"
             role="alert"
           >
-            {error || "Unable to load clinic configuration."}
+            Unable to load clinic configuration.
           </div>
         </div>
       </div>
@@ -348,8 +350,6 @@ export default function ConfigPage() {
       });
 
       setMessage("Services saved.");
-
-      window.setTimeout(() => setMessage(""), 2200);
 
       return true;
     } catch (saveError) {
@@ -385,8 +385,6 @@ export default function ConfigPage() {
 
       setMessage("Providers saved.");
 
-      window.setTimeout(() => setMessage(""), 2200);
-
       return true;
     } catch (saveError) {
       setError(
@@ -420,8 +418,6 @@ export default function ConfigPage() {
       });
 
       setMessage("Service areas saved.");
-
-      window.setTimeout(() => setMessage(""), 2200);
 
       return true;
     } catch (saveError) {
@@ -547,11 +543,6 @@ export default function ConfigPage() {
 
         setMessage("Provider assignment saved.");
       }
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1193,11 +1184,6 @@ export default function ConfigPage() {
       setMessage(
         "Availability saved.",
       );
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1317,11 +1303,6 @@ export default function ConfigPage() {
       setMessage(
         "Availability saved.",
       );
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1402,11 +1383,6 @@ export default function ConfigPage() {
       setMessage(
         "Availability updated.",
       );
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1481,11 +1457,6 @@ export default function ConfigPage() {
       replaceAdminUser(updated);
 
       setMessage("User approved.");
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1510,11 +1481,6 @@ export default function ConfigPage() {
       replaceAdminUser(updated);
 
       setMessage("User denied.");
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1543,11 +1509,6 @@ export default function ConfigPage() {
       replaceAdminUser(updated);
 
       setMessage("User role updated.");
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
-      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -1589,11 +1550,6 @@ export default function ConfigPage() {
         active
           ? "User account enabled."
           : "User account disabled.",
-      );
-
-      window.setTimeout(
-        () => setMessage(""),
-        2200,
       );
     } catch (saveError) {
       setError(
@@ -1714,24 +1670,6 @@ export default function ConfigPage() {
         </aside>
 
         <section className="admin-panel">
-          {error && (
-            <div
-              className="admin-message error"
-              role="alert"
-            >
-              {error}
-            </div>
-          )}
-
-          {message && (
-            <div
-              className="admin-message"
-              role="status"
-            >
-              {message}
-            </div>
-          )}
-
           {saving && (
             <div
               className="admin-message"

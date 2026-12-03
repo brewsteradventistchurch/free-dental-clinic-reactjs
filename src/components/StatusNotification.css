@@ -1,0 +1,61 @@
+.status-notification-container {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  left: 24px;
+  z-index: 2000;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.status-notification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(680px, calc(100vw - 48px));
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(20 35 28 / 12%);
+  animation: status-notification-fade 6s ease both;
+  pointer-events: auto;
+}
+
+.status-notification-success {
+  border-color: #cfe0d3;
+  background: #f0f7f2;
+  color: #315a3e;
+}
+
+.status-notification-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.status-notification-dismiss {
+  border: 0;
+  padding: 0 2px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+@keyframes status-notification-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 800px) {
+  .status-notification-container { top: 64px; right: 12px; left: 12px; }
+  .status-notification { width: calc(100vw - 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-notification { animation: none; }
+}

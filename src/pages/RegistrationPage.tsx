@@ -13,6 +13,7 @@ import type {
   Patient,
 } from "../schedule/types";
 import "./RegistrationPage.css";
+import { useStatusNotification } from "../components/StatusNotification";
 
 type PatientForm = {
   id: string;
@@ -157,12 +158,12 @@ function patientToForm(patient: Patient): PatientForm {
 export default function RegistrationPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const notification = useStatusNotification();
 
   const [configuration, setConfiguration] =
     useState<ClinicConfiguration | null>(null);
 
   const [configurationLoading, setConfigurationLoading] = useState(true);
-  const [configurationError, setConfigurationError] = useState("");
 
   const [form, setForm] = useState<PatientForm>(() => emptyForm());
 
@@ -178,9 +179,6 @@ export default function RegistrationPage() {
     NonNullable<Patient["noteLogs"]>
   >([]);
 
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [notificationKey, setNotificationKey] = useState(0);
   const [invalidFields, setInvalidFields] = useState<Set<string>>(() => new Set());
 
   const [openSections, setOpenSections] = useState<Set<number>>(
@@ -195,7 +193,6 @@ export default function RegistrationPage() {
 
     async function loadConfiguration() {
       setConfigurationLoading(true);
-      setConfigurationError("");
 
       try {
         const loadedConfiguration = await getConfiguration();
@@ -223,7 +220,7 @@ export default function RegistrationPage() {
           configurationLoadError,
         );
 
-        setConfigurationError(
+        notification.error(
           "Clinic configuration could not be loaded. Please refresh and try again.",
         );
       } finally {
@@ -238,7 +235,7 @@ export default function RegistrationPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [notification]);
 
   useEffect(() => {
     const query = searchTerm.trim();
@@ -299,9 +296,7 @@ export default function RegistrationPage() {
   }
 
   function showError(messageText: string, field?: keyof PatientForm) {
-    setError(messageText);
-    setMessage("");
-    setNotificationKey((current) => current + 1);
+    notification.error(messageText);
 
     setInvalidFields(() =>
       field ? new Set([field]) : new Set(),
@@ -324,9 +319,8 @@ export default function RegistrationPage() {
     setPendingNoteLogs([...(patient.noteLogs ?? [])]);
     setSearchResultsOpen(false);
     setSearchTerm("");
-    setError("");
     setInvalidFields(new Set());
-    setMessage(`Loaded patient ${patient.patientNumber}.`);
+    notification.success(`Loaded patient ${patient.patientNumber}.`);
   }
 
   function startOver() {
@@ -334,9 +328,8 @@ export default function RegistrationPage() {
     setForm(emptyForm(configuration));
     setEditingExistingPatient(false);
     setPendingNoteLogs([]);
-    setError("");
     setInvalidFields(new Set());
-    setMessage("");
+    notification.clear();
     setSearchTerm("");
     setSearchResultsOpen(false);
   }
@@ -422,8 +415,7 @@ export default function RegistrationPage() {
 
     setPendingNoteLogs((current) => [...current, noteLog]);
     setForm((current) => ({ ...current, newNote: "" }));
-    setError("");
-    setMessage(
+    notification.success(
       editingExistingPatient
         ? "Note added. Save the patient to record it."
         : "Note added to the new patient registration.",
@@ -510,8 +502,7 @@ export default function RegistrationPage() {
   }
 
   async function savePatient(shouldSchedule: boolean) {
-    setError("");
-    setMessage("");
+    notification.clear();
 
     if (!validate()) {
       return;
@@ -541,7 +532,7 @@ export default function RegistrationPage() {
         return;
       }
 
-      setMessage(
+      notification.success(
         currentPatient
           ? `Patient ${patient.patientNumber} updated successfully.`
           : `Patient ${patient.patientNumber} registered successfully.`,
@@ -549,7 +540,7 @@ export default function RegistrationPage() {
     } catch (saveError) {
       console.error("Failed to save patient:", saveError);
 
-      setError(
+      notification.error(
         "The patient could not be saved. Please try again.",
       );
     }
@@ -635,44 +626,6 @@ export default function RegistrationPage() {
           )}
         </div>
       </div>
-
-      {configurationLoading && (
-        <div className="registration-notifications" aria-live="polite">
-          <div className="registration-message" role="status">
-            Loading clinic configuration...
-          </div>
-        </div>
-      )}
-
-      {configurationError && (
-        <div className="registration-notifications" aria-live="polite">
-          <div className="registration-error" role="alert">
-            {configurationError}
-          </div>
-        </div>
-      )}
-
-      {(message || error) && (
-        <div className="registration-notifications" aria-live="polite">
-          {error ? (
-            <div
-              key={`error-${notificationKey}`}
-              className="registration-error"
-              role="alert"
-            >
-              {error}
-            </div>
-          ) : (
-            <div
-              key={`message-${notificationKey}`}
-              className="registration-message"
-              role="status"
-            >
-              {message}
-            </div>
-          )}
-        </div>
-      )}
 
       <form
         className="registration-card"

@@ -160,54 +160,6 @@
   font-size: 0.8rem;
 }
 
-/* Messages */
-
-.registration-notifications {
-  position: fixed;
-  top: 72px;
-  right: 24px;
-  left: 24px;
-  z-index: 1000;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.registration-message,
-.registration-error {
-  width: min(680px, calc(100vw - 48px));
-  box-sizing: border-box;
-  padding: 11px 14px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgb(20 35 28 / 12%);
-  animation: registration-notification-fade 4.5s ease forwards;
-}
-
-.registration-message {
-  border: 1px solid #cfe0d3;
-  background: #f0f7f2;
-  color: #315a3e;
-}
-
-.registration-error {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
-}
-
-@keyframes registration-notification-fade {
-  0%,
-  72% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
 /* Main card */
 
 .registration-card {
@@ -637,12 +589,6 @@
 /* Responsive */
 
 @media (max-width: 800px) {
-  .registration-notifications {
-    top: 64px;
-    right: 12px;
-    left: 12px;
-  }
-
   .registration-heading,
   .registration-search {
     align-items: stretch;
