@@ -1,0 +1,131 @@
+.registration-fields-page {
+    display: grid;
+    gap: 18px;
+}
+
+.registration-field-groups {
+    display: grid;
+    gap: 14px;
+}
+
+.registration-field-group {
+    min-width: 0;
+    padding: 20px;
+}
+
+.registration-field-group>header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.registration-field-group h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+}
+
+.registration-field-group header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.registration-field-group ul {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+}
+
+.registration-field-group li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 8px 2px;
+    border-bottom: 1px solid var(--border);
+}
+
+.registration-field-group li.inactive .field-option-name {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.field-option-name {
+    flex: 1;
+}
+
+.field-active {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.field-action {
+    border: 0;
+    padding: 6px;
+    color: var(--green);
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+
+.field-action.delete {
+    color: #a43d3d;
+}
+
+.default-state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.default-state select,
+.add-field-option input,
+.edit-field-name {
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+}
+
+.add-field-option {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.add-field-option input {
+    flex: 1;
+}
+
+.edit-field-name {
+    flex: 1;
+}
+
+.empty-field-list {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 640px) {
+    .registration-field-group li {
+        flex-wrap: wrap;
+    }
+
+    .registration-field-group li .field-option-name {
+        flex-basis: 100%;
+    }
+
+    .add-field-option {
+        flex-wrap: wrap;
+    }
+}

@@ -47,6 +47,22 @@ export type BookingStatus = {
   displayOrder: number;
 };
 
+export type RegistrationFieldOption = {
+  id: string;
+  name: string;
+  active: boolean;
+  displayOrder: number;
+};
+
+export type RegistrationFieldLists = {
+  bookingStatuses: RegistrationFieldOption[];
+  requestSources: RegistrationFieldOption[];
+  preferredLanguages: RegistrationFieldOption[];
+  states: RegistrationFieldOption[];
+  communityFollowUps: RegistrationFieldOption[];
+  defaultStateId: string;
+};
+
 export type ClinicConfiguration = {
   id: string;
   services: Service[];
@@ -56,6 +72,7 @@ export type ClinicConfiguration = {
   requestSources: string[];
   preferredLanguages: string[];
   communityFollowUps: string[];
+  registrationFields?: RegistrationFieldLists;
   updatedAt: string | null;
   version: number | null;
 };

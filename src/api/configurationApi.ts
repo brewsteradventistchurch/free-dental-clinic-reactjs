@@ -3,9 +3,58 @@ import type {
   Provider,
   Service,
   ServiceArea,
+  RegistrationFieldLists,
 } from "../schedule/types";
 
 const CONFIGURATION_URL = "/api/v1/configuration";
+
+type ConfigOption = {
+  id: string;
+  name: string;
+  active: boolean;
+  displayOrder: number;
+};
+
+type BackendConfiguration = {
+  id: string;
+  services: ClinicConfiguration["services"];
+  providers: ClinicConfiguration["providers"];
+  serviceAreas: ClinicConfiguration["serviceAreas"];
+  bookingStatuses: ConfigOption[];
+  requestSources: ConfigOption[];
+  preferredLanguages: ConfigOption[];
+  states: ConfigOption[];
+  defaultState: ConfigOption | null;
+  communityFollowUps: ConfigOption[];
+  updatedAt: string | null;
+};
+
+function toClinicConfiguration(
+  response: BackendConfiguration,
+): ClinicConfiguration {
+  const registrationFields: RegistrationFieldLists = {
+    bookingStatuses: response.bookingStatuses,
+    requestSources: response.requestSources,
+    preferredLanguages: response.preferredLanguages,
+    states: response.states,
+    communityFollowUps: response.communityFollowUps,
+    defaultStateId: response.defaultState?.id ?? "",
+  };
+
+  return {
+    id: response.id,
+    services: response.services,
+    providers: response.providers,
+    serviceAreas: response.serviceAreas,
+    bookingStatuses: response.bookingStatuses,
+    requestSources: response.requestSources.map(({ name }) => name),
+    preferredLanguages: response.preferredLanguages.map(({ name }) => name),
+    communityFollowUps: response.communityFollowUps.map(({ name }) => name),
+    registrationFields,
+    updatedAt: response.updatedAt,
+    version: null,
+  };
+}
 
 type CsrfResponse = {
   headerName: string;
@@ -98,41 +147,75 @@ async function writeRequest<T>(
 }
 
 export async function getConfiguration(): Promise<ClinicConfiguration> {
-  return request<ClinicConfiguration>(CONFIGURATION_URL);
+  const response = await request<BackendConfiguration>(CONFIGURATION_URL);
+  return toClinicConfiguration(response);
 }
 
 export async function updateServices(
   services: Service[],
 ): Promise<ClinicConfiguration> {
-  return writeRequest<ClinicConfiguration>(
+  const response = await writeRequest<BackendConfiguration>(
     `${CONFIGURATION_URL}/services`,
     {
       method: "PUT",
       body: JSON.stringify(services),
     },
   );
+  return toClinicConfiguration(response);
 }
 
 export async function updateProviders(
   providers: Provider[],
 ): Promise<ClinicConfiguration> {
-  return writeRequest<ClinicConfiguration>(
+  const response = await writeRequest<BackendConfiguration>(
     `${CONFIGURATION_URL}/providers`,
     {
       method: "PUT",
       body: JSON.stringify(providers),
     },
   );
+  return toClinicConfiguration(response);
 }
 
 export async function updateServiceAreas(
   serviceAreas: ServiceArea[],
 ): Promise<ClinicConfiguration> {
-  return writeRequest<ClinicConfiguration>(
+  const response = await writeRequest<BackendConfiguration>(
     `${CONFIGURATION_URL}/service-areas`,
     {
       method: "PUT",
       body: JSON.stringify(serviceAreas),
     },
   );
+  return toClinicConfiguration(response);
+}
+
+export async function updateRegistrationFields(
+  registrationFields: RegistrationFieldLists,
+): Promise<ClinicConfiguration> {
+  const updates: Array<[string, unknown]> = [
+    ["booking-statuses", registrationFields.bookingStatuses],
+    ["request-sources", registrationFields.requestSources],
+    ["preferred-languages", registrationFields.preferredLanguages],
+    ["states", {
+      states: registrationFields.states,
+      defaultState: registrationFields.states.find(
+        (state) => state.id === registrationFields.defaultStateId,
+      ) ?? null,
+    }],
+    ["community-follow-ups", registrationFields.communityFollowUps],
+  ];
+
+  let response: BackendConfiguration | undefined;
+  for (const [path, body] of updates) {
+    response = await writeRequest<BackendConfiguration>(
+      `${CONFIGURATION_URL}/${path}`,
+      { method: "PUT", body: JSON.stringify(body) },
+    );
+  }
+
+  if (!response) {
+    throw new Error("No registration field updates were sent.");
+  }
+  return toClinicConfiguration(response);
 }

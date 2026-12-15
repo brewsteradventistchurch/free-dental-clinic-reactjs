@@ -80,29 +80,29 @@ function emptyForm(
     alternatePhone: "",
 
     preferredLanguage:
-      configuration?.preferredLanguages[0] ?? "English",
+      configuration?.registrationFields?.preferredLanguages.find((item) => item.active)?.name ?? configuration?.preferredLanguages[0] ?? "",
     needsTranslator: false,
 
     streetAddress: "",
     streetCity: "",
-    streetState: "WA",
+    streetState: configuration?.registrationFields?.states.find((state) => state.active && state.id === configuration.registrationFields?.defaultStateId)?.id ?? configuration?.registrationFields?.states.find((state) => state.active)?.id ?? "",
     streetZip: "",
 
     mailingAddress: "",
     mailingCity: "",
-    mailingState: "WA",
+    mailingState: configuration?.registrationFields?.states.find((state) => state.active && state.id === configuration.registrationFields?.defaultStateId)?.id ?? configuration?.registrationFields?.states.find((state) => state.active)?.id ?? "",
     mailingZip: "",
 
     spouseOrParentName: "",
     referral: "",
 
     bookingStatus:
-      configuration?.bookingStatuses.find(
+      (configuration?.registrationFields?.bookingStatuses ?? configuration?.bookingStatuses ?? []).find(
         (status) => status.active,
       )?.name ?? "",
 
     sourceOfRequest:
-      configuration?.requestSources[0] ?? "",
+      configuration?.registrationFields?.requestSources.find((item) => item.active)?.name ?? configuration?.requestSources[0] ?? "",
 
     requestDate: nowForDateTimeInput(),
 
@@ -132,12 +132,12 @@ function patientToForm(patient: Patient): PatientForm {
 
     streetAddress: patient.streetAddress ?? "",
     streetCity: patient.streetCity ?? "",
-    streetState: patient.streetState ?? "WA",
+    streetState: patient.streetState === "WA" ? "Washington" : patient.streetState === "OR" ? "Oregon" : patient.streetState ?? "",
     streetZip: patient.streetZip ?? "",
 
     mailingAddress: patient.mailingAddress ?? "",
     mailingCity: patient.mailingCity ?? "",
-    mailingState: patient.mailingState ?? "WA",
+    mailingState: patient.mailingState === "WA" ? "Washington" : patient.mailingState === "OR" ? "Oregon" : patient.mailingState ?? "",
     mailingZip: patient.mailingZip ?? "",
 
     spouseOrParentName: patient.spouseOrParentName ?? "",
@@ -741,7 +741,7 @@ export default function RegistrationPage() {
                   Select status...
                 </option>
 
-                {configuration?.bookingStatuses
+                {(configuration?.registrationFields?.bookingStatuses ?? configuration?.bookingStatuses ?? [])
                   .filter((status) => status.active)
                   .sort((a, b) => a.displayOrder - b.displayOrder)
                   .map((status) => (
@@ -770,9 +770,9 @@ export default function RegistrationPage() {
                   Select source...
                 </option>
 
-                {configuration?.requestSources.map((source) => (
-                  <option value={source} key={source}>
-                    {source}
+                {(configuration?.registrationFields?.requestSources.filter((item) => item.active) ?? configuration?.requestSources.map((name, displayOrder) => ({ id: name, name, active: true, displayOrder })) ?? []).map((source) => (
+                  <option value={source.name} key={source.id}>
+                    {source.name}
                   </option>
                 ))}
               </select>
@@ -902,9 +902,9 @@ export default function RegistrationPage() {
                   )
                 }
               >
-                {configuration?.preferredLanguages.map((language) => (
-                  <option value={language} key={language}>
-                    {language}
+                {(configuration?.registrationFields?.preferredLanguages.filter((item) => item.active) ?? configuration?.preferredLanguages.map((name, displayOrder) => ({ id: name, name, active: true, displayOrder })) ?? []).map((language) => (
+                  <option value={language.name} key={language.id}>
+                    {language.name}
                   </option>
                 ))}
               </select>
@@ -990,10 +990,7 @@ export default function RegistrationPage() {
                   )
                 }
               >
-                <option value="WA">Washington</option>
-                <option value="OR">Oregon</option>
-                <option value="ID">Idaho</option>
-                <option value="CA">California</option>
+                {(configuration?.registrationFields?.states.filter((state) => state.active) ?? [{ id: "Washington", name: "Washington", active: true, displayOrder: 0 }, { id: "Oregon", name: "Oregon", active: true, displayOrder: 1 }]).map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
               </select>
             </label>
 
@@ -1050,10 +1047,7 @@ export default function RegistrationPage() {
                   )
                 }
               >
-                <option value="WA">Washington</option>
-                <option value="OR">Oregon</option>
-                <option value="ID">Idaho</option>
-                <option value="CA">California</option>
+                {(configuration?.registrationFields?.states.filter((state) => state.active) ?? [{ id: "Washington", name: "Washington", active: true, displayOrder: 0 }, { id: "Oregon", name: "Oregon", active: true, displayOrder: 1 }]).map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
               </select>
             </label>
 
@@ -1098,27 +1092,27 @@ export default function RegistrationPage() {
           </p>
 
           <div className="interest-grid">
-            {configuration?.communityFollowUps.map(
+            {(configuration?.registrationFields?.communityFollowUps.filter((item) => item.active) ?? configuration?.communityFollowUps.map((name) => ({ id: name, name, active: true })) ?? []).map(
               (interest) => (
                 <label
                   className={`interest-option ${
-                    form.followUpInterests.includes(interest)
+                    form.followUpInterests.includes(interest.name)
                       ? "selected"
                       : ""
                   }`}
-                  key={interest}
+                  key={interest.id}
                 >
                   <input
                     type="checkbox"
                     checked={form.followUpInterests.includes(
-                      interest,
+                      interest.name,
                     )}
                     onChange={() =>
-                      toggleInterest(interest)
+                      toggleInterest(interest.name)
                     }
                   />
 
-                  <span>{interest}</span>
+                  <span>{interest.name}</span>
                 </label>
               ),
             )}

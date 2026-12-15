@@ -12,6 +12,7 @@ import ConfigPage from "../pages/ConfigPage";
 import AppLayout from "../components/AppLayout";
 import AccessPendingPage from "../pages/AccessPendingPage";
 import AccessDeniedPage from "../pages/AccessDeniedPage";
+import RegistrationFieldsPage from "../pages/RegistrationFieldsPage";
 
 export default function AppRouter() {
   return (
@@ -29,6 +30,7 @@ export default function AppRouter() {
           <Route path="/print" element={<PrintPage />} />
           <Route element={<AdminRoute />}>
             <Route path="/config" element={<ConfigPage />} />
+            <Route path="/config/registration-fields" element={<RegistrationFieldsPage />} />
           </Route>
         </Route>
       </Route>
