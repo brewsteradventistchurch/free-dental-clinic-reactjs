@@ -38,6 +38,7 @@ import ServicesSection from "./config/ServicesSection";
 import UserAccessSection from "./config/UserAccessSection";
 import ProvidersSection from "./config/ProvidersSection";
 import ServiceAreasSection from "./config/ServiceAreasSection";
+import RegistrationFieldsPage from "./RegistrationFieldsPage";
 
 function formatDate(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -137,7 +138,7 @@ export default function ConfigPage() {
   const setError = (message: string) => message ? notification.error(message) : notification.clear();
 
   const [section, setSection] = useState<
-    "services" | "providers" | "serviceAreas" | "users"
+    "services" | "providers" | "serviceAreas" | "users" | "registrationFields"
   >("services");
 
   const [editingService, setEditingService] =
@@ -471,16 +472,6 @@ export default function ConfigPage() {
           a.startMinutes - b.startMinutes,
       );
   }
-
-  // function assignmentForServiceArea(
-  //   serviceAreaId: string,
-  // ): ServiceAreaAssignment | undefined {
-  //   return serviceAreaAssignments.find(
-  //     (assignment) =>
-  //       assignment.serviceAreaId ===
-  //       serviceAreaId,
-  //   );
-  // }
 
   function providerHasAvailability(
     providerId: string,
@@ -1671,6 +1662,15 @@ export default function ConfigPage() {
               Approvals and account access
             </span>
           </button>
+
+          <button
+            type="button"
+            className={section === "registrationFields" ? "active" : ""}
+            onClick={() => setSection("registrationFields")}
+          >
+            <strong>Registration Fields</strong>
+            <span>Choices on the lists in the patient form</span>
+          </button>
         </aside>
 
         <section className="admin-panel">
@@ -1749,6 +1749,7 @@ export default function ConfigPage() {
               onChangeActive={(account, active) => void changeUserActive(account, active)}
             />
           )}
+          {section === "registrationFields" && <RegistrationFieldsPage />}
         </section>
       </div>
 

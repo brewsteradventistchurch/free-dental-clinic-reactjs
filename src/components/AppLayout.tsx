@@ -28,10 +28,7 @@ export default function AppLayout() {
           <NavLink to="/lists">Patients</NavLink>
           <NavLink to="/print">Print</NavLink>
           {user?.role.toLowerCase() === "admin" && (
-            <>
-              <NavLink to="/config">Configuration</NavLink>
-              <NavLink to="/config/registration-fields">Registration fields</NavLink>
-            </>
+            <NavLink to="/config">Configuration</NavLink>
           )}
         </nav>
 
