@@ -190,32 +190,31 @@ export async function updateServiceAreas(
   return toClinicConfiguration(response);
 }
 
-export async function updateRegistrationFields(
+type RegistrationFieldKey = keyof Omit<RegistrationFieldLists, "defaultStateId">;
+
+export async function updateRegistrationFieldSection(
+  section: RegistrationFieldKey,
   registrationFields: RegistrationFieldLists,
 ): Promise<ClinicConfiguration> {
-  const updates: Array<[string, unknown]> = [
-    ["booking-statuses", registrationFields.bookingStatuses],
-    ["request-sources", registrationFields.requestSources],
-    ["preferred-languages", registrationFields.preferredLanguages],
-    ["states", {
+  const sections: Record<RegistrationFieldKey, { path: string; body: unknown }> = {
+    bookingStatuses: { path: "booking-statuses", body: registrationFields.bookingStatuses },
+    requestSources: { path: "request-sources", body: registrationFields.requestSources },
+    preferredLanguages: { path: "preferred-languages", body: registrationFields.preferredLanguages },
+    states: {
+      path: "states",
+      body: {
       states: registrationFields.states,
       defaultState: registrationFields.states.find(
         (state) => state.id === registrationFields.defaultStateId,
       ) ?? null,
-    }],
-    ["community-follow-ups", registrationFields.communityFollowUps],
-  ];
-
-  let response: BackendConfiguration | undefined;
-  for (const [path, body] of updates) {
-    response = await writeRequest<BackendConfiguration>(
-      `${CONFIGURATION_URL}/${path}`,
-      { method: "PUT", body: JSON.stringify(body) },
-    );
-  }
-
-  if (!response) {
-    throw new Error("No registration field updates were sent.");
-  }
+      },
+    },
+    communityFollowUps: { path: "community-follow-ups", body: registrationFields.communityFollowUps },
+  };
+  const update = sections[section];
+  const response = await writeRequest<BackendConfiguration>(
+    `${CONFIGURATION_URL}/${update.path}`,
+    { method: "PUT", body: JSON.stringify(update.body) },
+  );
   return toClinicConfiguration(response);
 }
